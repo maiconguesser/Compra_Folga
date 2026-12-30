@@ -86,7 +86,7 @@ tr.tot td.pos,tr.tot td.neg{color:#fff}
 <div class="big" id="kpi"></div></div>
 
 <div class="card"><h2>1. Folgas compradas por mês</h2>
-<div class="lg"><label style="display:flex;align-items:center;gap:8px">Folgas gozadas por mês que você quer chegar a:<input id="meta" type="number" min="0" max="12" step="1" value="7" style="width:70px;margin:0"></label><button id="aplic" type="button">Aplicar a todos os meses</button></div>
+<div class="lg"><label style="display:flex;align-items:center;gap:8px">Folgas gozadas por mês:<input id="meta" type="number" min="0" max="12" step="1" value="7" style="width:70px;margin:0"></label><button id="aplic" type="button">Aplicar a todos os meses</button></div>
 <p class="note" style="margin:0 0 10px">Folgas compradas = folgas obrigatórias do mês − folgas gozadas. Você também pode digitar as compradas de cada mês na tabela.</p>
 <div class="scroll"><table id="tmes"></table></div>
 <p class="note">Valores em R$ mil. Positivo (laranja) = custa mais que hoje; negativo (azul) = economiza. Quadro, hora extra e compra de folga são somados no total.</p></div>
@@ -94,10 +94,13 @@ tr.tot td.pos,tr.tot td.neg{color:#fff}
 <div class="card"><h2>2. Total do ano por empresa (R$ mi)</h2><div class="scroll"><table id="temp"></table></div></div>
 
 <div class="card"><h2>3. Quadro e valores</h2>
-<p class="note" style="margin:0 0 6px"><b>Quadro fixo o ano todo:</b> o mesmo quadro nos 12 meses, o necessário para conceder as 7 folgas (hoje 1.847 → 1.918, +71). Digite o quadro por empresa na tabela abaixo. Os dias, domingos e feriados são os do calendário real de cada mês (de 16 a 15).</p>
+<p class="note" style="margin:0 0 6px"><b>Quadro fixo o ano todo:</b> o mesmo quadro nos 12 meses, o necessário para conceder as 7 folgas (para 7 folgas: 1.847 → 1.918, +71). O quadro muda conforme as folgas gozadas escolhidas (tabela abaixo). Os dias, domingos e feriados são os do calendário real de cada mês (de 16 a 15).</p>
 
 
 <div class="scroll"><table id="tpar"></table></div>
+<h3 style="margin:18px 0 6px;font-size:16px">Quadro necessário por quantidade de folgas gozadas</h3>
+<div class="scroll"><table id="tqn"></table></div>
+<p class="note">A coluna de 7 folgas é a que você digita acima (+71 motoristas). Cada folga a mais soma outro acréscimo igual: 8 folgas = +142, 9 = +213, 10 = +284 e assim por diante. Com 6 folgas ou menos, o quadro é o de hoje. Você pode digitar outro valor em qualquer célula. A coluna azul é a usada no cálculo, conforme as folgas gozadas escolhidas.</p>
 <div class="lg"><label style="display:flex;align-items:center;gap:8px">Hora diária da nova escala (h)<input id="nh" type="number" step="0.1" value="8.4" style="width:80px;margin:0"></label>
 <label style="display:flex;align-items:center;gap:8px">Adicional na hora extra<input id="ad" type="number" step="0.01" value="1.05" style="width:80px;margin:0"></label>
 <button id="rst" type="button">Voltar aos valores do estudo</button></div>
@@ -122,7 +125,10 @@ const info=m=>{const v=CAL[m],n=v.length;let a=0,p=0;v.forEach(([d,w,f])=>{if(f|
 let T={}, escopo='TOTAL', qmodo='fixo', cmodo='real', vmodo='plan';
 const obrig=m=>info(cmodo==='plan'?GRUPO[m]:m).p;
 function metaTodos(){const g=parseInt($('meta').value);MESES.forEach(m=>T[m]=Math.max(0,obrig(m)-(isNaN(g)?7:g)))}
-function quadro(k){return P[k].fixo}
+const metaAtual=()=>{const v=parseInt($('meta').value);return isNaN(v)?7:v};
+function qN(k,N){const c=P[k];if(c.ov&&c.ov[N]!=null&&c.ov[N]!==''){return c.ov[N]}
+ const base=c.fixo-c.L;return N<=6?c.L:c.L+base*(N-6)}
+function quadro(k){return qN(k,metaAtual())}
 function mes(m,k){
  const c=P[k],t=T[m]||0,nh=parseFloat($('nh').value)||8.4,ad=parseFloat($('ad').value)||1;
  const I=info(cmodo==='plan'?GRUPO[m]:m),du=I.n-I.a,media=(c.hd*du+c.E)/du;
@@ -173,19 +179,28 @@ function render(){
 }
 function params(){
  const camp=(k,f,st,w)=>`<td><input type="number" step="${st}" value="${P[k][f]}" data-k="${k}" data-f="${f}"></td>`;
- const cols=[['B','Salário (R$)',1],['L','Quadro hoje',1],['fixo','Quadro proposto (fixo o ano todo)',1],['E','H.E. média hoje (h/mês)',0.1],['hd','Jornada atual (h/dia)',0.01],['D','Valor hora HE 50% (R$)',0.01],['F','Valor hora HE 100% (R$)',0.01],['Z','% sem compensação',0.01],['mu','Horas da folga normal (h)',0.01]];
+ const cols=[['B','Salário (R$)',1],['L','Quadro hoje',1],['fixo','Quadro para 7 folgas gozadas',1],['E','H.E. média hoje (h/mês)',0.1],['hd','Jornada atual (h/dia)',0.01],['D','Valor hora HE 50% (R$)',0.01],['F','Valor hora HE 100% (R$)',0.01],['Z','% sem compensação',0.01],['mu','Horas da folga normal (h)',0.01]];
  let h='<tr><th class="l">Empresa</th>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'</tr>';
  KEYS.forEach(k=>h+=`<tr><td class="n l">${P[k].nome}</td>`+cols.map(c=>camp(k,c[0],c[2])).join('')+'</tr>');
  $('tpar').innerHTML=h;
- $('tpar').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value);P[i.dataset.k][i.dataset.f]=isNaN(v)?0:v;render()}));
+ $('tpar').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value);P[i.dataset.k][i.dataset.f]=isNaN(v)?0:v;render();if(i.dataset.f==='fixo'||i.dataset.f==='L')qtab()}));
+}
+function qtab(){
+ const NS=[6,7,8,9,10,11],act=metaAtual();
+ let h='<tr><th class="l">Empresa</th><th>Hoje</th>'+NS.map(n=>`<th class="${n===act?'foco':''}">${n} folgas</th>`).join('')+'</tr>';
+ KEYS.forEach(k=>{h+=`<tr><td class="n l">${P[k].nome}</td><td>${P[k].L}</td>`+NS.map(n=>`<td class="${n===act?'foco':''}"><input class="sm" type="number" step="1" data-k="${k}" data-n="${n}" value="${qN(k,n)}"></td>`).join('')+'</tr>'});
+ h+='<tr class="sec"><td class="l">Rodoviário</td><td>'+KEYS.reduce((a,k)=>a+P[k].L,0)+'</td>'+NS.map(n=>{const t=KEYS.reduce((a,k)=>a+qN(k,n),0),d=t-KEYS.reduce((a,k)=>a+P[k].L,0);return `<td>${nf(t,0)} (${d>0?'+':''}${d})</td>`}).join('')+'</tr>';
+ $('tqn').innerHTML=h;
+ $('tqn').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{const v=parseFloat(i.value);P[i.dataset.k].ov=P[i.dataset.k].ov||{};P[i.dataset.k].ov[i.dataset.n]=isNaN(v)?null:v;qtab();render()}));
 }
 function seg(id,cb){const el=$(id);el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.v)}))}
 $('escopo').innerHTML=['TOTAL',...KEYS].map(k=>`<button type="button" data-v="${k}" class="${k==='TOTAL'?'on':''}">${k==='TOTAL'?'Rodoviário':P[k].nome}</button>`).join('');
 seg('escopo',v=>{escopo=v;render()});
-$('aplic').onclick=()=>{metaTodos();render()};
+$('aplic').onclick=()=>{metaTodos();qtab();render()};
+$('meta').addEventListener('input',()=>{metaTodos();qtab();render()});
 ['nh','ad'].forEach(i=>$(i).addEventListener('input',render));
-$('rst').onclick=()=>{P=JSON.parse(JSON.stringify(PADRAO));$('nh').value=8.4;$('ad').value=1.05;$('meta').value=7;metaTodos();params();render()};
-metaTodos();params();render();
+$('rst').onclick=()=>{P=JSON.parse(JSON.stringify(PADRAO));$('nh').value=8.4;$('ad').value=1.05;$('meta').value=7;metaTodos();params();qtab();render()};
+metaTodos();params();qtab();render();
 </script>
 </body>
 </html>
