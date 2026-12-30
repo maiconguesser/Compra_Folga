@@ -78,6 +78,8 @@ details{margin-top:10px} summary{cursor:pointer;font-weight:700;font-size:15px;p
 @media(max-width:900px){#kpi{grid-template-columns:repeat(2,1fr);min-height:0}}
 #kpi .nm,#kpi em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #kpi .ph{opacity:.45}
+#kpi .tt .un{color:#C9D3E3;opacity:1}
+#kpi .un{display:inline;font-size:12px;font-weight:500;margin-left:4px;opacity:.7}
 #kpi b{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
 #kpi div{padding:8px 10px;text-align:left}
 #kpi .nm{font-size:13px;font-weight:700;color:var(--navy)}
@@ -99,7 +101,7 @@ tr.tot td.pos,tr.tot td.neg{color:#fff}
 <body>
 <header><h1>Simulador de compra de folga · escala 5x2</h1><p>Defina quantas folgas pagar por mês, ajuste o quadro e os valores, e veja o custo do ano.</p></header>
 <main>
-<div class="card fixo"><h2 style="margin:0 0 8px;font-size:16px">Resultado do ano (R$ mi)</h2>
+<div class="card fixo"><h2 style="margin:0 0 8px;font-size:16px">Resultado do ano · em R$ milhões</h2>
 <div class="lg"><b style="font-size:13px">Empresa:</b><div class="seg" id="escopo"></div></div>
 <div class="lg" style="margin-top:0"><b style="font-size:13px">Negócio:</b><div class="seg" id="negocio"></div><span style="margin-left:18px;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px">Folgas gozadas por mês:<input id="meta" type="number" min="0" max="12" step="1" value="7" style="width:64px;margin:0;padding:5px;font-size:15px"></label><button id="aplic" type="button" style="padding:6px 12px">Aplicar a todos os meses</button></span></div>
 <div class="big" id="kpi"></div></div>
@@ -266,7 +268,7 @@ function totais(R){
  const tot={n:0,q:0,he:0,t:[0,0,0]};parts.forEach(g=>{tot.n+=g.n;tot.q+=g.q;tot.he+=g.he;for(let i=0;i<3;i++)tot.t[i]+=g.t[i]});
  const lista=[['Rodoviário',rod,'sem Urbano · '],['Urbano 1001',urb,''],['Fretamento',fr,''],['Total',tot,'']];
  const last=3;
- $('kpi').innerHTML=lista.map(([nm,g,pre],i)=>g?`<div class="${i===last?'tt':''}"><span class="nm">${nm}</span><em>${pre}${g.n>0?'+':''}${nf(g.n,0)} motoristas</em>`+['Hora normal','Folga 50%','Folga 100%'].map((l,j)=>`<span class="ln"><i>${l}</i><b class="${i===last?'':cl(g.t[j])}">${sg(g.t[j],2,1e6)}</b></span>`).join('')+'</div>':`<div class="ph"><span class="nm">${nm}</span><em>não se aplica ao filtro</em>`+['Hora normal','Folga 50%','Folga 100%'].map(l=>`<span class="ln"><i>${l}</i><b>—</b></span>`).join('')+'</div>').join('');
+ $('kpi').innerHTML=lista.map(([nm,g,pre],i)=>g?`<div class="${i===last?'tt':''}"><span class="nm">${nm}</span><em>${pre}${g.n>0?'+':''}${nf(g.n,0)} motoristas</em>`+['Hora normal','Folga 50%','Folga 100%'].map((l,j)=>`<span class="ln"><i>${l}</i><b class="${i===last?'':cl(g.t[j])}">${sg(g.t[j],2,1e6)}<span class="un">mi</span></b></span>`).join('')+'</div>':`<div class="ph"><span class="nm">${nm}</span><em>não se aplica ao filtro</em>`+['Hora normal','Folga 50%','Folga 100%'].map(l=>`<span class="ln"><i>${l}</i><b>—</b></span>`).join('')+'</div>').join('');
  const lin=(nm,g,cls)=>`<tr class="${cls||''}"><td class="n l">${nm}</td><td>${g.n>0?'+':''}${nf(g.n,0)}</td>`+[g.q,g.he,...g.t].map(v=>`<td class="${cls?'':cl(v)}">${sg(v,2,1e6)}</td>`).join('')+'</tr>';
  let h='<tr><th class="l">Negócio</th><th>Motoristas a mais</th><th>Quadro</th><th>Hora extra</th><th>Total hora normal</th><th>Total 50%</th><th>Total 100%</th></tr>';
  lista.forEach(([nm,g],i)=>{if(g)h+=lin(i===0?(todas?'Rodoviário (sem Urbano)':'Rodoviário '+ESC[escopo]):i===2?(todas?'Fretamento':'Fretamento '+ESC[escopo]):i===3?(todas?'Total três negócios':'Total '+ESC[escopo]):nm,g,i===last?'tot':'')});
