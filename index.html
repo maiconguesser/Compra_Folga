@@ -110,9 +110,13 @@ tr.tot td.pos,tr.tot td.neg{color:#fff}
 <div class="scroll"><table id="tmes"></table></div>
 </div>
 
-<div class="card"><h2>2. Total do ano por empresa (R$ mi)</h2><div class="scroll"><table id="temp"></table></div></div>
+<div class="card"><h2>2. Por mês: rodoviário, fretamento e total (R$ mil)</h2>
+<div class="scroll"><table id="tmm"></table></div>
+<p class="note">Segue os filtros de empresa e negócio do topo. O fretamento usa o mesmo valor todos os meses (valor mensal do estudo, seção 5), porque não paga folga e não depende das folgas do mês.</p></div>
 
-<div class="card"><h2>3. Quadro e valores</h2>
+<div class="card"><h2>3. Total do ano por empresa (R$ mi)</h2><div class="scroll"><table id="temp"></table></div></div>
+
+<div class="card"><h2>4. Quadro e valores</h2>
 <p class="note" style="margin:0 0 6px"><b>Quadro fixo o ano todo:</b> o mesmo quadro nos 12 meses, o necessário para conceder as 7 folgas (para 7 folgas: 1.847 → 1.918, +71). O quadro muda conforme as folgas gozadas escolhidas (tabela abaixo). Os dias, domingos e feriados são os do calendário real de cada mês (de 16 a 15).</p>
 
 
@@ -124,11 +128,11 @@ tr.tot td.pos,tr.tot td.neg{color:#fff}
 <label style="display:flex;align-items:center;gap:8px">Adicional na hora extra<input id="ad" type="number" step="0.01" value="1.05" style="width:80px;margin:0"></label>
 <button id="rst" type="button">Voltar aos valores do estudo</button></div>
 <p class="note">Valor de cada folga paga, com encargos: hora normal = salário ÷ 210 × horas da folga normal; 50% = valor da hora extra a 50% × hora diária; 100% = valor da hora extra a 100% × hora diária. Adicional 1,05 = 5% a mais na hora extra por a hora ficar maior (de 220 para 210 por mês), como na planilha. “% sem compensação” é o fator que a planilha aplica sobre a hora extra futura.</p></div>
-<div class="card"><h2>4. Fretamento · 5x2 fixa, sem folga paga</h2>
+<div class="card"><h2>5. Fretamento · 5x2 fixa, sem folga paga</h2>
 <p class="note" style="margin:0 0 8px">Valores do estudo por setor (slides de fretamento). Fretamento segue 5x2 (sábado e domingo de folga) e não paga folga. Digite quadro e valores para testar. Custo em R$ mil por mês; negativo = economia.</p>
 <div class="scroll"><table id="tfret"></table></div></div>
 
-<div class="card"><h2>5. Total dos possíveis custos no ano (R$ mi)</h2>
+<div class="card"><h2>6. Total dos possíveis custos no ano (R$ mi)</h2>
 <div class="scroll"><table id="ttot"></table></div>
 <p class="note">Segue a empresa escolhida no topo. Rodoviário e Urbano 1001 com as folgas gozadas escolhidas acima, mais o fretamento. Positivo (laranja) = custa mais que hoje; negativo (azul) = economiza. Rodoviário aparece com a folga paga a hora normal, 50% e 100%; o fretamento não paga folga, então vale igual nas três.</p></div>
 </main>
@@ -191,7 +195,7 @@ function render(){
  });
  const yy=tot(A);
  h+=`<tr class="tot"><td class="l">Total no ano</td><td></td><td></td><td></td><td></td>`+[A.q,A.he,A.cn,A.c50,A.c100].map(v=>`<td>${sg(v,0,1e3)}</td>`).join('')+yy.map(v=>`<td>${sg(v,0,1e3)}</td>`).join('')+'</tr>';
- $('tmes').innerHTML=negocio==='FRET'?'<tr><td class="n l" style="padding:14px">Fretamento não paga folga, então não há compra de folga para simular. Veja quadro e hora extra do fretamento na seção 4.</td></tr>':h;
+ $('tmes').innerHTML=negocio==='FRET'?'<tr><td class="n l" style="padding:14px">Fretamento não paga folga, então não há compra de folga para simular. Veja quadro e hora extra do fretamento na seção 5.</td></tr>':h;
  // tabela por empresa
  const linhas=[['Rodoviário (com Urbano)',KEYS],...KEYS.map(k=>[P[k].nome,[k]])];
  let e='<tr><th class="l">Empresa</th><th>Quadro</th><th>Hora extra</th><th>Compra hora normal</th><th>Compra 50%</th><th>Compra 100%</th><th>Total hora normal</th><th>Total 50%</th><th>Total 100%</th></tr>';
@@ -250,6 +254,14 @@ function totais(R){
  if(negocio==='ROD'){fk.length=0}
  const rod=rk.length?grp(rk):null,urb=uk.length?grp(uk):null;
  const fr=fk.length?{n:fk.reduce((a,k)=>a+FRET[k].p-FRET[k].a,0),q:fq,he:fh,t:[ft,ft,ft]}:null;
+ const fMes=fk.reduce((a,k)=>a+(FRET[k].q+FRET[k].he)*1e3,0);
+ {let hm='<tr><th class="l" rowspan="2">Mês</th><th colspan="3">Rodoviário (com Urbano)</th><th rowspan="2">Fretamento</th><th colspan="3">Total</th></tr><tr><th>Hora normal</th><th>Folga 50%</th><th>Folga 100%</th><th>Hora normal</th><th>Folga 50%</th><th>Folga 100%</th></tr>';
+  const sm=[0,0,0,0,0,0,0];
+  MESES.forEach(m=>{const x=soma([...rk,...uk].map(k=>R[m][k]));const r=[x.q+x.he+x.cn,x.q+x.he+x.c50,x.q+x.he+x.c100];
+   const v=[...r,fMes,r[0]+fMes,r[1]+fMes,r[2]+fMes];v.forEach((y,i)=>sm[i]+=y);
+   hm+=`<tr><td class="n l">${m.charAt(0)+m.slice(1).toLowerCase()}</td>`+v.map((y,i)=>`<td class="${cl(y)}">${i>=4?'<b>'+sg(y,0,1e3)+'</b>':sg(y,0,1e3)}</td>`).join('')+'</tr>'});
+  hm+='<tr class="tot"><td class="l">Total no ano</td>'+sm.map(y=>`<td>${sg(y,0,1e3)}</td>`).join('')+'</tr>';
+  $('tmm').innerHTML=hm}
  const parts=[rod,fr,urb].filter(Boolean);
  const tot={n:0,q:0,he:0,t:[0,0,0]};parts.forEach(g=>{tot.n+=g.n;tot.q+=g.q;tot.he+=g.he;for(let i=0;i<3;i++)tot.t[i]+=g.t[i]});
  const lista=[['Rodoviário',rod,'sem Urbano · '],['Urbano 1001',urb,''],['Fretamento',fr,''],['Total',tot,'']];
